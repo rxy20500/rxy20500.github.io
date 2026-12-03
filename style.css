@@ -4,7 +4,7 @@
   --border: #2a2f3d;
   --text: #f1f5f9;
   --muted: #94a3b8;
-  --accent: #f97316; /* Naranja a juego con tu portada de Notion */
+  --accent: #f97316;
   --accent-hover: #fb923c;
   --tag-bg: rgba(249, 115, 22, 0.12);
 }
@@ -152,20 +152,20 @@ h1 {
   border-color: var(--text);
 }
 
-/* Modal de Ficha Técnica */
+/* Modal ampliado para galería visual */
 dialog {
   background: var(--card);
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: 12px;
-  max-width: 680px;
-  width: 90%;
+  max-width: 820px;
+  width: 92%;
   margin: auto;
   padding: 2rem;
 }
 
 dialog::backdrop {
-  background: rgba(0, 0, 0, 0.75);
+  background: rgba(0, 0, 0, 0.8);
 }
 
 .modal-header {
@@ -174,23 +174,73 @@ dialog::backdrop {
   align-items: center;
   border-bottom: 1px solid var(--border);
   padding-bottom: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.2rem;
 }
 
 .close-btn {
   background: none;
   border: none;
   color: var(--muted);
-  font-size: 1.5rem;
+  font-size: 1.8rem;
+  line-height: 1;
   cursor: pointer;
+}
+
+.close-btn:hover {
+  color: var(--accent);
 }
 
 #modal-body {
   color: var(--muted);
   font-size: 0.95rem;
-  white-space: pre-wrap;
-  max-height: 60vh;
+  line-height: 1.7;
+  max-height: 72vh;
   overflow-y: auto;
+  padding-right: 0.5rem;
+}
+
+#modal-body h1, #modal-body h2 {
+  color: var(--text);
+  margin: 1.5rem 0 0.8rem 0;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.4rem;
+}
+
+#modal-body h3 {
+  color: var(--accent);
+  margin: 1.4rem 0 0.4rem 0;
+  font-size: 1.05rem;
+}
+
+#modal-body p {
+  margin-bottom: 0.8rem;
+}
+
+#modal-body ul {
+  padding-left: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+#modal-body li {
+  margin-bottom: 0.4rem;
+}
+
+#modal-body hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 1.5rem 0;
+}
+
+#modal-body img {
+  max-width: 100%;
+  max-height: 460px;
+  width: auto;
+  object-fit: contain;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  margin: 0.8rem auto 0.5rem auto;
+  display: block;
+  background: #0b0d12;
 }
 
 .status-msg {
