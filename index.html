@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proyectos | Álvaro Plaza González</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Proyectos & Código</h1>
+        <p class="subtitle">Álvaro Plaza González · Desarrollo Multiplataforma (DAM) & Web (DAW)</p>
+      </div>
+      <a href="https://amused-poppyseed-297.notion.site" class="back-btn">← Volver al perfil</a>
+    </header>
+
+    <main id="projects-grid" class="grid">
+      <div class="status-msg">Cargando proyectos desde GitHub...</div>
+    </main>
+  </div>
+
+  <!-- Ventana emergente para ver la ficha técnica (README) -->
+  <dialog id="tech-modal">
+    <div class="modal-header">
+      <h2 id="modal-title">Ficha Técnica</h2>
+      <button class="close-btn" onclick="document.getElementById('tech-modal').close()">×</button>
+    </div>
+    <div id="modal-body">Cargando detalles técnicos...</div>
+  </dialog>
+
+  <script>
+    const USERNAME = 'rxy20500';
+    const TOPIC_FILTER = 'portfolio';
+
+    async function loadProjects() {
+      const grid = document.getElementById('projects-grid');
+      try {
+        const res = await fetch(`https://api.github.com/users/${USERNAME}/repos?sort=updated&per_page=100`);
+        const repos = await res.json();
+
+        // Filtrar solo los repositorios que tengan el topic "portfolio"
+        const portfolioRepos = repos.filter(repo => repo.topics && repo.topics.includes(TOPIC_FILTER));
+
+        if (portfolioRepos.length === 0) {
+          grid.innerHTML = `
+            <div class="status-msg">
+              <h3>Aún no hay proyectos etiquetados</h3>
+              <p style="margin-top:0.5rem;">Ve a cualquiera de tus repositorios en GitHub, haz clic en el engranaje (⚙️) junto a <b>About</b> y añade el topic <code>portfolio</code> para que aparezca aquí automáticamente.</p>
+            </div>`;
+          return;
+        }
+
+        grid.innerHTML = portfolioRepos.map(repo => {
+          const tags = [repo.language, ...(repo.topics || []).filter(t => t !== TOPIC_FILTER)]
+            .filter(Boolean)
+            .map(tag => `<span class="tag">${tag}</span>`)
+            .join('');
+
+          return `
+            <article class="card">
+              <div>
+                <h2>${repo.name.replace(/-/g, ' ')}</h2>
+                <p>${repo.description || 'Proyecto de desarrollo de software.'}</p>
+                <div class="tags">${tags}</div>
+              </div>
+              <div class="card-actions">
+                <button class="btn btn-primary" onclick="openDetails('${repo.name}')">Ficha técnica</button>
+                <a href="${repo.html_url}" target="_blank" class="btn btn-secondary">Código GitHub ↗</a>
+              </div>
+            </article>
+          `;
+        }).join('');
+      } catch (err) {
+        grid.innerHTML = `<div class="status-msg">Error al conectar con GitHub. Inténtalo de nuevo en unos segundos.</div>`;
+      }
+    }
+
+    async function openDetails(repoName) {
+      const modal = document.getElementById('tech-modal');
+      const title = document.getElementById('modal-title');
+      const body = document.getElementById('modal-body');
+
+      title.textContent = repoName.replace(/-/g, ' ');
+      body.textContent = 'Cargando README técnico...';
+      modal.showModal();
+
+      try {
+        const res = await fetch(`https://raw.githubusercontent.com/${USERNAME}/${repoName}/main/README.md`);
+        if (!res.ok) throw new Error();
+        const markdown = await res.text();
+        body.textContent = markdown;
+      } catch {
+        body.textContent = 'Este repositorio aún no tiene un archivo README.md en la rama main con la explicación técnica.';
+      }
+    }
+
+    loadProjects();
+  </script>
+</body>
+</html>
