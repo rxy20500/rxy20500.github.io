@@ -152,7 +152,6 @@ h1 {
   border-color: var(--text);
 }
 
-/* Modal ampliado para galería visual */
 dialog {
   background: var(--card);
   color: var(--text);
