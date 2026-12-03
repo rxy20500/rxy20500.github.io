@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Proyectos | Álvaro Plaza González</title>
   <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 </head>
 <body>
   <div class="container">
@@ -21,7 +22,6 @@
     </main>
   </div>
 
-  <!-- Ventana emergente para ver la ficha técnica (README) -->
   <dialog id="tech-modal">
     <div class="modal-header">
       <h2 id="modal-title">Ficha Técnica</h2>
@@ -33,6 +33,15 @@
   <script>
     const USERNAME = 'rxy20500';
     const TOPIC_FILTER = 'portfolio';
+    const modal = document.getElementById('tech-modal');
+
+    // Cerrar el modal al hacer clic fuera del cuadro
+    modal.addEventListener('click', (e) => {
+      const rect = modal.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
+        modal.close();
+      }
+    });
 
     async function loadProjects() {
       const grid = document.getElementById('projects-grid');
@@ -40,14 +49,13 @@
         const res = await fetch(`https://api.github.com/users/${USERNAME}/repos?sort=updated&per_page=100`);
         const repos = await res.json();
 
-        // Filtrar solo los repositorios que tengan el topic "portfolio"
         const portfolioRepos = repos.filter(repo => repo.topics && repo.topics.includes(TOPIC_FILTER));
 
         if (portfolioRepos.length === 0) {
           grid.innerHTML = `
             <div class="status-msg">
               <h3>Aún no hay proyectos etiquetados</h3>
-              <p style="margin-top:0.5rem;">Ve a cualquiera de tus repositorios en GitHub, haz clic en el engranaje (⚙️) junto a <b>About</b> y añade el topic <code>portfolio</code> para que aparezca aquí automáticamente.</p>
+              <p style="margin-top:0.5rem;">Añade el topic <code>portfolio</code> en GitHub para mostrar tus proyectos aquí.</p>
             </div>`;
           return;
         }
@@ -66,7 +74,7 @@
                 <div class="tags">${tags}</div>
               </div>
               <div class="card-actions">
-                <button class="btn btn-primary" onclick="openDetails('${repo.name}')">Ficha técnica</button>
+                <button class="btn btn-primary" onclick="openDetails('${repo.name}')">Ver demo y ficha</button>
                 <a href="${repo.html_url}" target="_blank" class="btn btn-secondary">Código GitHub ↗</a>
               </div>
             </article>
@@ -78,21 +86,21 @@
     }
 
     async function openDetails(repoName) {
-      const modal = document.getElementById('tech-modal');
       const title = document.getElementById('modal-title');
       const body = document.getElementById('modal-body');
 
       title.textContent = repoName.replace(/-/g, ' ');
-      body.textContent = 'Cargando README técnico...';
+      body.innerHTML = 'Cargando ficha visual...';
       modal.showModal();
 
       try {
         const res = await fetch(`https://raw.githubusercontent.com/${USERNAME}/${repoName}/main/README.md`);
         if (!res.ok) throw new Error();
         const markdown = await res.text();
-        body.textContent = markdown;
+        body.innerHTML = marked.parse(markdown);
+        body.scrollTop = 0;
       } catch {
-        body.textContent = 'Este repositorio aún no tiene un archivo README.md en la rama main con la explicación técnica.';
+        body.innerHTML = 'Este repositorio aún no tiene un archivo README.md en la rama main.';
       }
     }
 
