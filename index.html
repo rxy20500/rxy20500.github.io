@@ -34,8 +34,8 @@
     const USERNAME = 'rxy20500';
     const TOPIC_FILTER = 'portfolio';
     const modal = document.getElementById('tech-modal');
+    const readmeCache = {};
 
-    // Cerrar el modal al hacer clic fuera del cuadro
     modal.addEventListener('click', (e) => {
       const rect = modal.getBoundingClientRect();
       if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
@@ -60,26 +60,50 @@
           return;
         }
 
-        grid.innerHTML = portfolioRepos.map(repo => {
+        // Obtener el README de cada proyecto para extraer su imagen de portada
+        const cardsHtml = await Promise.all(portfolioRepos.map(async (repo) => {
+          let coverUrl = '';
+          try {
+            const mdRes = await fetch(`https://raw.githubusercontent.com/${USERNAME}/${repo.name}/main/README.md`);
+            if (mdRes.ok) {
+              const mdText = await mdRes.text();
+              readmeCache[repo.name] = mdText;
+              // Busca la primera imagen ![alt](url) en el README (Landing page)
+              const imgMatch = mdText.match(/!\[.*?\]\((.*?)\)/);
+              if (imgMatch && imgMatch[1]) {
+                coverUrl = imgMatch[1];
+              }
+            }
+          } catch {}
+
           const tags = [repo.language, ...(repo.topics || []).filter(t => t !== TOPIC_FILTER)]
             .filter(Boolean)
             .map(tag => `<span class="tag">${tag}</span>`)
             .join('');
 
+          const coverHtml = coverUrl
+            ? `<img src="${coverUrl}" alt="Portada ${repo.name}" class="card-cover" />`
+            : '';
+
           return `
             <article class="card">
-              <div>
-                <h2>${repo.name.replace(/-/g, ' ')}</h2>
-                <p>${repo.description || 'Proyecto de desarrollo de software.'}</p>
-                <div class="tags">${tags}</div>
-              </div>
-              <div class="card-actions">
-                <button class="btn btn-primary" onclick="openDetails('${repo.name}')">Ver demo y ficha</button>
-                <a href="${repo.html_url}" target="_blank" class="btn btn-secondary">Código GitHub ↗</a>
+              ${coverHtml}
+              <div class="card-content">
+                <div>
+                  <h2>${repo.name.replace(/-/g, ' ')}</h2>
+                  <p>${repo.description || 'Proyecto de desarrollo de software.'}</p>
+                  <div class="tags">${tags}</div>
+                </div>
+                <div class="card-actions">
+                  <button class="btn btn-primary" onclick="openDetails('${repo.name}')">Ver demo y ficha</button>
+                  <a href="${repo.html_url}" target="_blank" class="btn btn-secondary">Código GitHub ↗</a>
+                </div>
               </div>
             </article>
           `;
-        }).join('');
+        }));
+
+        grid.innerHTML = cardsHtml.join('');
       } catch (err) {
         grid.innerHTML = `<div class="status-msg">Error al conectar con GitHub. Inténtalo de nuevo en unos segundos.</div>`;
       }
@@ -90,9 +114,15 @@
       const body = document.getElementById('modal-body');
 
       title.textContent = repoName.replace(/-/g, ' ');
-      body.innerHTML = 'Cargando ficha visual...';
       modal.showModal();
 
+      if (readmeCache[repoName]) {
+        body.innerHTML = marked.parse(readmeCache[repoName]);
+        body.scrollTop = 0;
+        return;
+      }
+
+      body.innerHTML = 'Cargando ficha visual...';
       try {
         const res = await fetch(`https://raw.githubusercontent.com/${USERNAME}/${repoName}/main/README.md`);
         if (!res.ok) throw new Error();
