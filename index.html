@@ -36,6 +36,15 @@
     const modal = document.getElementById('tech-modal');
     const readmeCache = {};
 
+    // Nombres personalizados por repositorio
+    const CUSTOM_TITLES = {
+      '2dam-tfg-appPersonal': '2DAM TFG BetterYou'
+    };
+
+    function getDisplayTitle(repoName) {
+      return CUSTOM_TITLES[repoName] || repoName.replace(/-/g, ' ');
+    }
+
     modal.addEventListener('click', (e) => {
       const rect = modal.getBoundingClientRect();
       if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
@@ -60,7 +69,6 @@
           return;
         }
 
-        // Obtener el README de cada proyecto para extraer su imagen de portada
         const cardsHtml = await Promise.all(portfolioRepos.map(async (repo) => {
           let coverUrl = '';
           try {
@@ -68,7 +76,6 @@
             if (mdRes.ok) {
               const mdText = await mdRes.text();
               readmeCache[repo.name] = mdText;
-              // Busca la primera imagen ![alt](url) en el README (Landing page)
               const imgMatch = mdText.match(/!\[.*?\]\((.*?)\)/);
               if (imgMatch && imgMatch[1]) {
                 coverUrl = imgMatch[1];
@@ -76,13 +83,15 @@
             }
           } catch {}
 
+          const displayTitle = getDisplayTitle(repo.name);
+
           const tags = [repo.language, ...(repo.topics || []).filter(t => t !== TOPIC_FILTER)]
             .filter(Boolean)
             .map(tag => `<span class="tag">${tag}</span>`)
             .join('');
 
           const coverHtml = coverUrl
-            ? `<img src="${coverUrl}" alt="Portada ${repo.name}" class="card-cover" />`
+            ? `<img src="${coverUrl}" alt="Portada ${displayTitle}" class="card-cover" />`
             : '';
 
           return `
@@ -90,7 +99,7 @@
               ${coverHtml}
               <div class="card-content">
                 <div>
-                  <h2>${repo.name.replace(/-/g, ' ')}</h2>
+                  <h2>${displayTitle}</h2>
                   <p>${repo.description || 'Proyecto de desarrollo de software.'}</p>
                   <div class="tags">${tags}</div>
                 </div>
@@ -113,7 +122,7 @@
       const title = document.getElementById('modal-title');
       const body = document.getElementById('modal-body');
 
-      title.textContent = repoName.replace(/-/g, ' ');
+      title.textContent = getDisplayTitle(repoName);
       modal.showModal();
 
       if (readmeCache[repoName]) {
